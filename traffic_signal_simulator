@@ -1,0 +1,161 @@
+
+# Smart Traffic Signal Simulator
+
+# Step 1: Import libraries
+import pygame
+import random
+
+# Initialize pygame
+pygame.init()
+
+# Step 2: Create custom events
+CAR_EVENT = pygame.USEREVENT + 1
+LIGHT_EVENT = pygame.USEREVENT + 2
+
+# Step 3: Define colours
+ROAD = pygame.Color("darkgray")
+WHITE = pygame.Color("white")
+YELLOW = pygame.Color("yellow")
+BLUE = pygame.Color("blue")
+ORANGE = pygame.Color("orange")
+
+RED = pygame.Color("red")
+GREEN = pygame.Color("green")
+DARK_RED = pygame.Color("darkred")
+DARK_GREEN = pygame.Color("darkgreen")
+BLACK = pygame.Color("black")
+
+
+# Step 4: Create the Car class
+class Car(pygame.sprite.Sprite):
+
+    def __init__(self, color, width, height):
+        super().__init__()
+
+        # Create the car image
+        self.image = pygame.Surface((width, height))
+        self.image.fill(color)
+
+        # Set the car position
+        self.rect = self.image.get_rect()
+
+        # Set car speed
+        self.speed = [4, 0]
+
+    # Step 5 and 6: Move the car and check boundaries
+    def update(self):
+
+        self.rect.move_ip(self.speed)
+
+        if self.rect.left <= 0 or self.rect.right >= 600:
+
+            # Reverse the car
+            self.speed[0] = -self.speed[0]
+
+            # Send custom events
+            pygame.event.post(
+                pygame.event.Event(CAR_EVENT)
+            )
+
+            pygame.event.post(
+                pygame.event.Event(LIGHT_EVENT)
+            )
+
+    # Change car colour
+    def change_color(self):
+        self.image.fill(
+            random.choice([WHITE, YELLOW, BLUE, ORANGE])
+        )
+
+
+# Function to change traffic light
+def change_light():
+
+    global signal_color
+
+    if signal_color == RED:
+        signal_color = GREEN
+    else:
+        signal_color = RED
+
+
+# Step 7: Create the sprite group
+car_group = pygame.sprite.Group()
+
+# Create a car
+car = Car(WHITE, 70, 35)
+
+# Set its starting position
+car.rect.x = 50
+car.rect.y = 300
+
+# Add car to group
+car_group.add(car)
+
+
+# Step 8: Create game window
+screen = pygame.display.set_mode((600, 400))
+pygame.display.set_caption("Smart Traffic Signal Simulator")
+
+# Starting signal colour
+signal_color = RED
+
+# Create clock
+clock = pygame.time.Clock()
+
+# Step 9: Main game loop
+running = True
+
+while running:
+
+    for event in pygame.event.get():
+
+        if event.type == pygame.QUIT:
+            running = False
+
+        elif event.type == CAR_EVENT:
+            car.change_color()
+
+        elif event.type == LIGHT_EVENT:
+            change_light()
+
+    # Update car
+    car_group.update()
+
+    # Step 10: Draw everything
+    screen.fill(ROAD)
+
+    # Draw road divider lines
+    for x in range(0, 600, 80):
+        pygame.draw.rect(
+            screen,
+            WHITE,
+            (x, 345, 45, 5)
+        )
+
+    # Draw traffic signal box
+    pygame.draw.rect(
+        screen,
+        BLACK,
+        (275, 35, 50, 110)
+    )
+
+    # Draw red and green lights
+    if signal_color == RED:
+        pygame.draw.circle(screen, RED, (300, 65), 18)
+        pygame.draw.circle(screen, DARK_GREEN, (300, 115), 18)
+    else:
+        pygame.draw.circle(screen, DARK_RED, (300, 65), 18)
+        pygame.draw.circle(screen, GREEN, (300, 115), 18)
+
+    # Draw car
+    car_group.draw(screen)
+
+    # Update display
+    pygame.display.flip()
+
+    # Set frame rate
+    clock.tick(60)
+
+# Close pygame
+pygame.quit()
